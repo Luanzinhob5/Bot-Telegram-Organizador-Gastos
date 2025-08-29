@@ -2,7 +2,7 @@ import sqlite3
 
 class BancoDeDados():
     def __init__(self):
-        with sqlite3.connect('database.db') as self.conexao:
+        with sqlite3.connect('database.db', check_same_thread=False) as self.conexao:
             self.cursor = self.conexao.cursor()
             self.cursor.execute('PRAGMA foreign_keys = ON;')
             self.cursor.execute('''
@@ -36,14 +36,15 @@ class BancoDeDados():
     def registrar_ou_atualizar_usuario(self, user_id: int, primeiro_nome: str, nome_de_usuario: str):
         try:
             registrar_ou_atualizar = '''
-                INSERT INTO usuarios (user_id, primeiro_nome, nome_de_usuario)
+                INSERT INTO usuarios (id, primeiro_nome, nome_de_usuario)
                 VALUES (?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET
+                ON CONFLICT(id) DO UPDATE SET
                 primeiro_nome = excluded.primeiro_nome,
                 nome_de_usuario = excluded.nome_de_usuario;
             '''
             self.cursor.execute(registrar_ou_atualizar, (user_id, primeiro_nome, nome_de_usuario))
-            print(f'Usuario {nome_de_usuario} adicionado com sucesso')
+            print(f'Usuario {nome_de_usuario} adicionado ou alterado com sucesso')
+            self.conexao.commit()
         except sqlite3.Error as e:
             print(f'Erro ao processar usuario {nome_de_usuario} : {e}')
 
@@ -63,6 +64,12 @@ class BancoDeDados():
             return 'Categoria Nao foi criada'
         
     def adicionar_valor(self, valor, nome_da_categoria, user_id):
-        pass
+        try:
+            self.cursor.execute('''
+                SELECT valor
+                FROM (?)
+            ''', (nome_da_categoria, user_id))
+        except sqlite3.Error as e:
+            return f"ERROR: {e}"
         
         
